@@ -1,8 +1,2 @@
 User-agent: *
-Allow: /
-Disallow: /admin.html
-Disallow: /soon.html
-Disallow: /newsletter/
-Disallow: /tools/
-
-Sitemap: https://www.jmasochaphoto.co.za/sitemap.xml
+Disallow: /
