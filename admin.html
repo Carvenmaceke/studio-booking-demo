@@ -775,7 +775,7 @@ h3.sub { font-size: 1.1rem; margin: 18px 0 8px; }
       localStorage.setItem(KEY_STORE, stored);
       token = t; nlKey = ""; pass = p; $("#setup-form").reset(); enterApp();
     }).catch(function (x) {
-      err.textContent = x.status === 401 ? "GitHub didn’t accept that key. Check it was copied in full." : x.status === 404 ? "That key can’t see the J-mosocha repository. Give it access to studio-booking-demo." : x.message;
+      err.textContent = x.status === 401 ? "GitHub didn’t accept that key. Check it was copied in full." : x.status === 404 ? "That key can’t see the studio-booking-demo repository. Give it access to studio-booking-demo." : x.message;
     }).then(function () { b.disabled = false; b.textContent = "Connect"; });
   });
 
