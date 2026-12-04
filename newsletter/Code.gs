@@ -12,8 +12,13 @@
 
 var SHEET = "Subscribers";
 var FROM_NAME = "J Masocha Photography";
-var OWNER_EMAIL = "jmasochaphotostudio@gmail.com";   // booking, payment and birthday notices go here; client replies too
-var SITE_URL = "https://carvenmaceke.github.io/J-mosocha/";   // keeps working after the move to jmasochaphoto.co.za (GitHub forwards it)
+// Demo copy: notices go to the Google account that runs this script (or the OWNER_EMAIL script property),
+// and links point at the demo site (SITE_URL script property), never at the real studio.
+var PROPS_ = PropertiesService.getScriptProperties();
+// Made-up test addresses (example.com and friends can never receive mail) are skipped instead of bouncing.
+function mail_(o) { if (/@example\.(com|org|net)$/i.test(String(o.to || "").trim())) { Logger.log("Demo: skipped email to " + o.to); return; } MailApp.sendEmail(o); }
+var OWNER_EMAIL = PROPS_.getProperty("OWNER_EMAIL") || Session.getEffectiveUser().getEmail();
+var SITE_URL = (PROPS_.getProperty("SITE_URL") || "https://example.com/").replace(/\/?$/, "/");
 
 /**
  * Run this once from the editor (select "setup", then Run). It creates the
@@ -163,7 +168,7 @@ function send_(d) {
       "</div>";
     var mail = { to: s.email, replyTo: OWNER_EMAIL, subject: subject, htmlBody: html, body: (message ? message + "\n\n" : "") + link + "\n\nUnsubscribe: " + unsub, name: FROM_NAME };
     if (poster) mail.inlineImages = { poster: poster };
-    MailApp.sendEmail(mail);
+    mail_(mail);
     sent++;
   });
   return { ok: true, sent: sent, quota: MailApp.getRemainingDailyQuota() };
@@ -224,7 +229,7 @@ function birthdayMail_(sub, code, s, until) {
     '<a href="' + wa + '" style="display:inline-block;background:#25d366;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-size:14px">Ask us on WhatsApp</a>' +
     '<p style="margin:28px 0 0;font-size:13px;color:#8e8b86">235 Helen Joseph Street, Pretoria Central &middot; 066 132 2462</p></div>' +
     '<p style="max-width:560px;margin:14px auto 0;text-align:center;font-size:12px;color:#8e8b86">You’re receiving this because you subscribed on our website and shared your birthday. <a href="' + unsub + '" style="color:#8e8b86">Unsubscribe</a></p></div>';
-  MailApp.sendEmail({ to: sub.email, replyTo: OWNER_EMAIL, subject: hi + " A birthday gift from J Masocha Photography", htmlBody: html, name: FROM_NAME,
+  mail_({ to: sub.email, replyTo: OWNER_EMAIL, subject: hi + " A birthday gift from J Masocha Photography", htmlBody: html, name: FROM_NAME,
     body: hi + "\n\nEveryone at J Masocha Photography wishes you a wonderful day.\n\nOur birthday gift to you: " + s.offer + ".\nYour code: " + code + " (valid until " + until + ")\nBook: " + book + "\n\nUnsubscribe: " + unsub });
 }
 function birthdayRun() {
@@ -243,7 +248,7 @@ function birthdayRun() {
     sent.push((sub.name ? sub.name + " – " : "") + sub.email + ": " + code);
   }
   var owner = OWNER_EMAIL;
-  if (sent.length && owner) MailApp.sendEmail({ to: owner, name: "Website birthdays", subject: "Birthday emails sent today: " + sent.length,
+  if (sent.length && owner) mail_({ to: owner, name: "Website birthdays", subject: "Birthday emails sent today: " + sent.length,
     body: "These subscribers got a birthday email with their code (" + s.offer + ", valid until " + until + "):\n\n" + sent.join("\n") + "\n\nThe codes are also in the Subscribers sheet." });
 }
 // Sends the birthday email to the owner, so they can see what subscribers get
@@ -553,10 +558,10 @@ function mailBooking_(b, kind, s) {
     '<p style="margin:0 0 22px;font-size:15px;line-height:1.65;color:#3a3a3a">' + next + "</p>" +
     '<a href="' + wa + '" style="display:inline-block;background:#25d366;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-size:14px">Message us on WhatsApp</a>' +
     '<p style="margin:28px 0 0;font-size:13px;color:#8e8b86">235 Helen Joseph Street, Pretoria Central &middot; 066 132 2462</p></div></div>';
-  if (b.email) MailApp.sendEmail({ to: b.email, subject: title + " – " + b.code, htmlBody: html, body: title + "\n\nBooking code: " + b.code + "\n" + b.session + "\n" + when, name: FROM_NAME, replyTo: owner });
+  if (b.email) mail_({ to: b.email, subject: title + " – " + b.code, htmlBody: html, body: title + "\n\nBooking code: " + b.code + "\n" + b.session + "\n" + when, name: FROM_NAME, replyTo: owner });
   if (kind !== "confirmed" && owner) {
     var head = kind === "paid" ? "Deposit paid online: " : "New booking: ";
-    MailApp.sendEmail({ to: owner, subject: head + b.name + ", " + when, name: "Website bookings", replyTo: b.email || owner,
+    mail_({ to: owner, subject: head + b.name + ", " + when, name: "Website bookings", replyTo: b.email || owner,
       htmlBody: '<div style="font-family:Helvetica,Arial,sans-serif;color:#1d1d1f"><h2 style="font-weight:400">' + head + esc_(b.name) + "</h2>" + table +
         "<p>Payment: " + (b.payment === "online" ? "online (Yoco)" : "WhatsApp / EFT") + "<br>Email: " + esc_(b.email) + (b.notes ? "<br>Notes: " + esc_(b.notes) : "") + "</p><p>Manage it in the website manager’s Bookings tab.</p></div>" });
   }
@@ -683,4 +688,37 @@ function printUpload_(d) {
     count.n++; props.setProperty("PRINT_COUNT", JSON.stringify(count));
     return { ok: true, folder: folder.getUrl() };
   } finally { lock.releaseLock(); }
+}
+
+/* =====================================================================
+ * Demo data: run seedDemoData once from the editor to fill the sheet with
+ * made-up bookings and subscribers (names, phones and emails are invented;
+ * emails use example.com, which can never receive mail). Safe to run again:
+ * it only adds rows whose booking code or email is not there yet.
+ * ===================================================================== */
+function seedDemoData() {
+  var today = today_(), add = function (n) { return addDays_(today, n); };
+  var people = [["Thandi Mokoena", "071 000 0101"], ["Lerato Khumalo", "072 000 0202"], ["Sipho Ndlovu", "073 000 0303"], ["Naledi Dube", "074 000 0404"],
+    ["Kabelo Mahlangu", "076 000 0505"], ["Zanele Nkosi", "078 000 0606"], ["Ayanda Zulu", "079 000 0707"], ["Musa Sithole", "081 000 0808"]];
+  var rows = [
+    ["DEMO01", add(2), "10:00", "Adult Birthday", "Standard Package", 750, 375, 0, "confirmed", 375, "online"],
+    ["DEMO02", add(2), "14:00", "Maternity", "", 0, 0, 1, "awaiting-payment", 0, "whatsapp"],
+    ["DEMO03", add(5), "09:00", "Graduation", "", 0, 0, 2, "confirmed", 0, "studio"],
+    ["DEMO04", add(9), "11:00", "Kiddies Birthday & Cake Smash", "", 0, 0, 3, "awaiting-payment", 0, "whatsapp"],
+    ["DEMO05", add(12), "15:00", "Adult Birthday", "Premium Package", 1400, 700, 4, "confirmed", 1400, "online"],
+    ["DEMO06", add(-6), "10:00", "Couples & Family", "", 0, 0, 5, "confirmed", 0, "studio"],
+    ["DEMO07", add(16), "12:00", "Adult Birthday", "Snoot Package", 880, 440, 6, "cancelled", 0, "online"]
+  ];
+  var have = {}; bookings_().forEach(function (b) { have[b.code] = 1; });
+  rows.forEach(function (r) {
+    if (have["JM-" + r[0]]) return;
+    var who = people[r[7]];
+    writeBooking_({ code: "JM-" + r[0], created: stamp_(Date.now()), date: r[1], time: r[2], session: r[3], pkg: r[4], price: r[5], deposit: r[6],
+      name: who[0], phone: who[1], email: who[0].split(" ")[0].toLowerCase() + "@example.com", notes: "Made-up test booking",
+      source: r[10] === "studio" ? "studio" : "online", payment: r[10], status: r[8], paid: r[9],
+      holdUntil: r[8] === "awaiting-payment" ? addDays_(today, 30) + "T12:00" : "", ref: r[10] === "studio" ? "Added in the studio" : "" });
+  });
+  var bdays = ["03-14", "07-02", "", "11-21", "05-09", "", "12-01", "09-30"];
+  people.forEach(function (p, i) { subscribe_(p[0].split(" ")[0].toLowerCase() + "@example.com", p[0].split(" ")[0], bdays[i]); });
+  Logger.log("Demo data added: " + rows.length + " bookings and " + people.length + " subscribers (all made up).");
 }
