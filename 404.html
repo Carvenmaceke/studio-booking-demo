@@ -8,7 +8,7 @@
 <script>
   // Old links from the previous website (e.g. /contact-us, /gallery-2) land here: send visitors to the matching page on the new site
   (function () {
-    var p = location.pathname.toLowerCase(), base = location.pathname.indexOf("/J-mosocha/") === 0 ? "/J-mosocha/" : "/";
+    var p = location.pathname.toLowerCase(), base = location.pathname.indexOf("/studio-booking-demo/") === 0 ? "/studio-booking-demo/" : "/";
     var to = /galler|portfolio|photos/.test(p) ? "gallery.html" : /book|appoint/.test(p) ? "booking.html" : /contact/.test(p) ? "#contact" : /package|pric|rate/.test(p) ? "#packages" : /print|canvas|frame/.test(p) ? "#prints" : /about/.test(p) ? "#about" : /service|session/.test(p) ? "#services" : "";
     location.replace(base + to);
   })();
